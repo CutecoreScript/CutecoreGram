@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17212B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CutecoreGram</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"CutecoreGram","short_name":"CG","start_url":"./","display":"standalone","background_color":"%230E1621","theme_color":"%2317212B","icons":[]}'>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,'SF Pro Text','Roboto',sans-serif;}
+:root{
+  --bg:#0E1621; --header:#17212B; --card:#1C2733; --card2:#232E3C;
+  --text:#FFFFFF; --muted:#8FAEC4; --blue:#2481CC; --blue2:#64B5EF;
+  --prem1:#7B5EF6; --prem2:#B06FEC; --prem3:#F08CDA;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;}
+.hidden{display:none!important;}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;}
+
+/* ===== LOGIN ===== */
+#login{background:radial-gradient(circle at top,#243447,#0E1621 70%);align-items:center;justify-content:center;padding:24px;}
+.login-box{width:100%;max-width:360px;background:var(--header);border-radius:20px;padding:32px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.login-box .logo{font-size:64px;margin-bottom:12px;}
+.login-box h1{font-size:26px;margin-bottom:8px;}
+.login-box p{color:var(--muted);font-size:14px;margin-bottom:20px;}
+.login-box input{width:100%;background:var(--card);border:none;color:#fff;padding:14px 16px;border-radius:12px;font-size:16px;margin-bottom:14px;outline:none;}
+.login-box input:focus{box-shadow:0 0 0 2px var(--blue);}
+.btn-primary{width:100%;background:var(--blue);color:#fff;border:none;padding:14px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;}
+.btn-primary:active{transform:scale(.98);}
+.hint{font-size:12px;color:var(--muted);margin-top:14px;}
+
+/* ===== APP SHELL ===== */
+#app{background:var(--bg);}
+.header{background:var(--header);padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #0A1119;min-height:56px;}
+.header h2{font-size:18px;font-weight:600;flex:1;display:flex;align-items:center;gap:6px;}
+.header .back{background:none;border:none;color:var(--blue2);font-size:22px;cursor:pointer;padding:0 4px;}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px;}
+
+/* ===== TABBAR ===== */
+.tabbar{display:flex;background:var(--header);border-top:1px solid #0A1119;padding:6px 0 10px;}
+.tabbar button{flex:1;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;padding:6px 0;cursor:pointer;transition:color .15s;}
+.tabbar button .ico{font-size:22px;line-height:1;}
+.tabbar button.active{color:var(--blue2);}
+
+/* ===== CARDS / LISTS ===== */
+.section{padding:12px 16px;}
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;transition:background .15s;}
+.list-item:active{background:var(--card);}
+.list-item .av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--prem1),var(--prem2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex-shrink:0;overflow:hidden;}
+.list-item .av img{width:100%;height:100%;object-fit:cover;}
+.list-item .info{flex:1;min-width:0;}
+.list-item .info .title{font-size:15px;font-weight:500;display:flex;align-items:center;gap:4px;}
+.list-item .info .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.prem-star{color:var(--prem2);font-size:12px;}
+.verified{color:#64B5EF;font-size:14px;}
+
+/* ===== PROFILE ===== */
+.profile-header{
+  position:relative;padding:26px 16px 22px;
+  background:linear-gradient(135deg,var(--prem1) 0%,var(--prem2) 60%,var(--prem3) 100%);
+  background-size:200% 200%;animation:grad 8s ease infinite;
+  border-radius:0 0 22px 22px;
+  display:flex;flex-direction:column;align-items:center;
+}
+@keyframes grad{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.profile-header::before{
+  content:"";position:absolute;inset:0;border-radius:0 0 22px 22px;
+  background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.15),transparent 40%),
+                   radial-gradient(circle at 80% 60%,rgba(255,255,255,.12),transparent 40%),
+                   radial-gradient(circle at 50% 100%,rgba(255,255,255,.1),transparent 40%);
+  pointer-events:none;
+}
+.avatar-wrap{position:relative;margin-bottom:8px;z-index:2;}
+.avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#333,#111);border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:38px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35);}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.orbit-wrap{position:absolute;top:50%;left:50%;width:0;height:0;z-index:3;pointer-events:none;}
+.orbit{position:absolute;width:38px;height:38px;margin:-19px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:orb 10s linear infinite;}
+@keyframes orb{from{transform:rotate(0) translateX(78px) rotate(0);}to{transform:rotate(360deg) translateX(78px) rotate(-360deg);}}
+.orbit:nth-child(2){animation-delay:-3.33s;}
+.orbit:nth-child(3){animation-delay:-6.66s;}
+.profile-name{font-size:22px;font-weight:700;margin-top:6px;z-index:2;display:flex;align-items:center;gap:6px;}
+.profile-status{font-size:13px;opacity:.9;margin-top:2px;z-index:2;display:flex;align-items:center;gap:6px;}
+.profile-num{font-size:12px;opacity:.8;margin-top:6px;z-index:2;font-family:monospace;letter-spacing:.5px;}
+.profile-buttons{display:flex;gap:8px;margin-top:16px;z-index:2;flex-wrap:wrap;justify-content:center;}
+.profile-buttons button{background:rgba(255,255,255,.22);border:none;color:#fff;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(6px);}
+.profile-buttons button:active{background:rgba(255,255,255,.35);}
+.balance-pill{background:rgba(0,0,0,.25);padding:8px 16px;border-radius:20px;font-size:13px;margin-top:14px;z-index:2;display:flex;gap:14px;}
+
+.tabs-row{display:flex;background:var(--header);border-bottom:1px solid #0A1119;}
+.tabs-row button{flex:1;background:none;border:none;color:var(--muted);padding:12px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;}
+.tabs-row button.active{color:var(--blue2);border-bottom-color:var(--blue2);}
+
+.nft-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;}
+.nft-card{background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;font-size:11px;color:var(--muted);}
+.nft-card .emo{font-size:34px;margin-bottom:4px;}
+.nft-card .nm{color:#fff;font-weight:600;font-size:11px;line-height:1.2;}
+
+/* ===== CHANNEL / CHAT ===== */
+.channel-head{background:var(--header);padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #0A1119;}
+.boost-bar{height:6px;background:#0A1119;border-radius:3px;overflow:hidden;margin:8px 16px;}
+.boost-bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--prem1),var(--prem3));border-radius:3px;transition:width .4s;}
+.boost-row{padding:0 16px 12px;display:flex;gap:8px;}
+.btn-boost{flex:1;background:linear-gradient(135deg,var(--prem1),var(--prem2));color:#fff;border:none;padding:10px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;}
+.btn-boost:active{transform:scale(.98);}
+
+.messages{padding:12px 12px 4px;display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;}
+.msg{max-width:80%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.35;word-wrap:break-word;position:relative;}
+.msg .who{font-size:11px;color:var(--blue2);font-weight:600;margin-bottom:2px;display:flex;gap:4px;align-items:center;}
+.msg .time{font-size:9px;color:var(--muted);margin-top:3px;text-align:right;}
+.msg.mine{align-self:flex-end;background:#2B5278;border-bottom-right-radius:4px;}
+.msg.other{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px;}
+.msg img.cemoji{max-width:90px;max-height:90px;display:block;}
+
+.input-bar{display:flex;gap:8px;padding:8px 12px 12px;background:var(--header);border-top:1px solid #0A1119;align-items:flex-end;}
+.input-bar textarea{flex:1;background:var(--card);border:none;color:#fff;border-radius:18px;padding:9px 14px;font-size:14px;resize:none;max-height:120px;outline:none;font-family:inherit;}
+.input-bar button{background:var(--blue);color:#fff;border:none;width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0;}
+.input-bar .emoji-btn{background:var(--card2);font-size:18px;}
+
+/* ===== EMOJI PANEL ===== */
+.emoji-panel{position:fixed;left:0;right:0;bottom:0;background:var(--header);border-radius:18px 18px 0 0;max-height:50vh;display:flex;flex-direction:column;z-index:100;box-shadow:0 -8px 30px rgba(0,0,0,.5);}
+.emoji-panel .top{display:flex;border-bottom:1px solid #0A1119;}
+.emoji-panel .top button{flex:1;background:none;border:none;color:var(--muted);padding:12px;font-weight:600;cursor:pointer;}
+.emoji-panel .top button.active{color:var(--blue2);}
+.emoji-list{overflow-y:auto;padding:12px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.emoji-list .e{font-size:26px;text-align:center;padding:6px;cursor:pointer;border-radius:8px;}
+.emoji-list .e:active{background:var(--card);}
+.emoji-list img{width:100%;height:auto;max-height:36px;object-fit:contain;}
+
+/* ===== SHOP / SETTINGS ===== */
+.shop-tabs{display:flex;background:var(--header);border-bottom:1px solid #0A1119;}
+.shop-tabs button{flex:1;background:none;border:none;color:var(--muted);padding:12px;font-size:12px;font-weight:600;cursor:pointer;}
+.shop-tabs button.active{color:var(--blue2);border-bottom:2px solid var(--blue2);}
+.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px;}
+.shop-item{background:var(--card);border-radius:14px;padding:14px;text-align:center;cursor:pointer;transition:transform .1s;}
+.shop-item:active{transform:scale(.97);}
+.shop-item .emo{font-size:42px;}
+.shop-item .nm{font-size:12px;font-weight:600;margin:6px 0 4px;}
+.shop-item .price{font-size:11px;color:var(--muted);}
+.shop-item .rarity{font-size:9px;text-transform:uppercase;letter-spacing:.5px;opacity:.7;margin-top:4px;}
+
+/* ===== OWNER PANEL ===== */
+.owner-box{padding:16px;background:linear-gradient(135deg,#3a1a4d,#1a0d33);margin:12px;border-radius:16px;border:1px solid #5a2a7a;}
+.owner-box h3{font-size:14px;margin-bottom:10px;color:#E5A5FF;}
+.owner-box .row{display:flex;gap:6px;margin-bottom:8px;}
+.owner-box input,.owner-box select{flex:1;background:#0E1621;border:1px solid #3a1a4d;color:#fff;padding:10px;border-radius:8px;font-size:13px;outline:none;}
+.owner-box button{background:linear-gradient(135deg,#7B5EF6,#B06FEC);color:#fff;border:none;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+
+/* ===== TOAST ===== */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card2);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;pointer-events:none;z-index:200;max-width:90%;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--card2);border-radius:2px;}
+
+/* ===== COMMON ===== */
+.btn-danger{background:#B03A48!important;color:#fff!important;}
+.btn-small{padding:8px 12px!important;font-size:12px!important;}
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px;}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login" class="screen">
+  <div class="login-box">
+    <div class="logo">💬</div>
+    <h1>CutecoreGram</h1>
+    <p>Введите имя — аккаунт создастся автоматически с номером +7</p>
+    <input id="login-name" placeholder="Ваше имя" maxlength="30" autocomplete="off">
+    <button class="btn-primary" onclick="doLogin()">Войти</button>
+    <p class="hint">💡 Введите «CutecoreScript» — вход как владелец</p>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app" class="screen hidden">
+  <div id="header" class="header"></div>
+  <div id="content" class="content"></div>
+  <div id="tabbar" class="tabbar">
+    <button data-tab="chats"    onclick="switchTab('chats')"><span class="ico">💬</span>Чаты</button>
+    <button data-tab="contacts" onclick="switchTab('contacts')"><span class="ico">👥</span>Контакты</button>
+    <button data-tab="settings" onclick="switchTab('settings')"><span class="ico">⚙️</span>Настройки</button>
+    <button data-tab="profile"  onclick="switchTab('profile')"><span class="ico">👤</span>Профиль</button>
+  </div>
+</div>
+
+<!-- ===== EMOJI PANEL ===== -->
+<div id="emoji-panel" class="emoji-panel hidden">
+  <div class="top">
+    <button id="etab-std" class="active" onclick="setEmojiTab('std')">😀 Обычные</button>
+    <button id="etab-cst" onclick="setEmojiTab('cst')">✨ Кастомные</button>
+  </div>
+  <div id="emoji-list" class="emoji-list"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   CutecoreGram · клиент
+   ============================================================ */
+const SUPABASE_URL = 'https://exiwfkslebperyyuppqz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ASC256xuoAJYYtT5udEBrQ_P-jM5E6f';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const OWNER_NAME = 'CutecoreScript';
+
+const STANDARD_EMOJIS = ['😀','😁','😂','🤣','😊','😍','🥰','😘','😎','🤩','🥳','😭','😡','🤯','😴','🤔','🙃','😉','😇','🥺','😳','🤗','😏','👀','💀','👻','🤖','🎃','👽','😺','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','💕','💞','💖','✨','⭐️','🌟','💫','🔥','💥','🎉','🎊','🎁','🎈','🎀','🏆','🥇','👑','💎','🌹','🌸','🌺','🌻','🍀','🌈','☀️','🌙','⭐','⚡️','🍑','🧸','🐸','🐱','🐶','🦄','🐉','🚀','🌌','💠','🔮','🧪','🪔','💌','🔔','🧁','🍫','🌠','🪽','🚬','🧴'];
+
+const state = {
+  user: null,
+  channels: [],
+  customEmojis: [],
+  currentTab: 'chats',
+  currentChannelId: null,
+  sub: null,
+  emojiTab: 'std',
+  emojiTarget: null,
+  settingsTab: 'profile'
+};
+
+/* ---------- TOAST ---------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- ХЕЛПЕРЫ ---------- */
+function fmtPhone(){ const r=(n)=>Math.floor(Math.random()*10**n).toString().padStart(n,'0');
+  return `+7 9${r(2)} ${r(3)}-${r(2)}-${r(2)}`; }
+function fmtDate(d){ return new Date(d).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function fmtTime(d){ return new Date(d).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); }
+function esc(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isPremium(u){ return u && u.premium_until && new Date(u.premium_until) > new Date(); }
+function isOwner(){ return state.user && (state.user.is_owner || state.user.username === OWNER_NAME); }
+function fmtMoney(n){
+  if(isOwner()) return '∞';
+  n = Number(n)||0;
+  if(n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if(n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if(n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return String(n);
+}
+
+/* ============================================================
+   ЛОГИН
+   ============================================================ */
+async function doLogin(){
+  const nameInput = document.getElementById('login-name');
+  const name = (nameInput.value||'').trim();
+  if(!name){ toast('Введите имя'); return; }
+  try{
+    let user;
+    if(name === OWNER_NAME){
+      let { data } = await sb.from('users').select('*').eq('username', OWNER_NAME).maybeSingle();
+      if(!data){
+        // владелец ещё не создан в БД — создаём
+        const { data: nu, error } = await sb.from('users').insert({
+          phone:'+7 999 000-00-01', username:OWNER_NAME, display_name:OWNER_NAME,
+          level:100, stars:999999999999, grams:999999999999,
+          premium_until:'2099-12-31T00:00:00Z', is_owner:true
+        }).select().single();
+        if(error) throw error;
+        data = nu;
+      }
+      user = data;
+    } else {
+      // обычный игрок — пытаемся найти по имени, иначе создаём
+      const { data: existing } = await sb.from('users').select('*').eq('display_name', name).maybeSingle();
+      if(existing){ user = existing; }
+      else {
+        let phone, tries=0;
+        do {
+          phone = fmtPhone();
+          const { data: p } = await sb.from('users').select('id').eq('phone', phone).maybeSingle();
+          if(!p) break;
+          tries++;
+        } while(tries < 5);
+
+        const premiumUntil = new Date(Date.now() + 90*24*3600*1000).toISOString();
+        const { data: nu, error } = await sb.from('users').insert({
+          phone, display_name: name, level: 1, stars: 1000, grams: 10,
+          premium_until: premiumUntil
+        }).select().single();
+        if(error) throw error;
+        user = nu;
+        toast('🎁 Вам выдан Premium на 3 месяца!');
+      }
+    }
+    state.user = user;
+    localStorage.setItem('cg_uid', user.id);
+    startApp();
+  } catch(e){ console.error(e); toast('Ошибка: ' + (e.message||e)); }
+}
+
+async function restoreSession(){
+  const uid = localStorage.getItem('cg_uid');
+  if(!uid) return;
+  const { data } = await sb.from('users').select('*').eq('id', uid).maybeSingle();
+  if(data){ state.user = data; startApp(); }
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+async function startApp(){
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  await loadChannels();
+  await loadCustomEmojis();
+  subscribeRealtime();
+  switchTab('chats');
+}
+
+async function loadChannels(){
+  const { data } = await sb.from('channels').select('*').order('created_at',{ascending:true});
+  state.channels = data || [];
+}
+async function loadCustomEmojis(){
+  const { data } = await sb.from('custom_emojis').select('*').order('created_at',{ascending:true});
+  state.customEmojis = data || [];
+}
+async function refreshUser(){
+  const { data } = await sb.from('users').select('*').eq('id', state.user.id).maybeSingle();
+  if(data) state.user = data;
+}
+
+/* ============================================================
+   REALTIME
+   ============================================================ */
+function subscribeRealtime(){
+  if(state.sub) sb.removeChannel(state.sub);
+  state.sub = sb.channel('cg-realtime')
+    .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>{ if(state.currentChannelId) renderChannelView(state.currentChannelId); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'channels'},()=>{ loadChannels(); if(state.currentTab==='chats') renderChats(); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'custom_emojis'},()=>loadCustomEmojis())
+    .subscribe();
+}
+
+/* ============================================================
+   НАВИГАЦИЯ
+   ============================================================ */
+function switchTab(tab){
+  state.currentTab = tab;
+  state.currentChannelId = null;
+  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  const header = document.getElementById('header');
+  const content = document.getElementById('content');
+  if(tab==='chats'){ header.innerHTML='<h2>💬 Чаты</h2>'; renderChats(); }
+  else if(tab==='contacts'){ header.innerHTML='<h2>👥 Контакты</h2>'; renderContacts(); }
+  else if(tab==='settings'){ header.inner
